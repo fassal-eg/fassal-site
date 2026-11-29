@@ -25,10 +25,13 @@ t = open("template.html", encoding="utf8").read().replace("__COUPONS__", open("d
 open("dist/index.html", "w", encoding="utf8").write(t)
 json.dump([{k: v for k, v in x.items() if k != "u"} for x in O], open("dist/offers.json", "w", encoding="utf8"), ensure_ascii=False)
 json.dump(json.load(open("data/links.json")), open("dist/links.json", "w"), ensure_ascii=False)
+for src, dst in (("how.html","how"),("card.html","card")):
+    os.makedirs("dist/"+dst, exist_ok=True)
+    open(f"dist/{dst}/index.html","w",encoding="utf8").write(open(src,encoding="utf8").read().replace("__CHECKED__", checked))
 BASE = "https://fassal.pages.dev"
 SL = {"f":("today","عروض النهارده من سبينيس مصر"),"v":("fruits-vegetables","أسعار الخضار والفاكهة في مصر"),"m":("meat-poultry-seafood","أسعار اللحوم والفراخ والأسماك في مصر"),"b":("beverages","أسعار المشروبات في مصر"),"s":("sweets-snacks","أسعار الحلويات والسناكس في مصر"),"g":("grocery-frozen","أسعار البقالة والمجمدات في مصر"),"e":("electronics","أسعار الأجهزة والدفايات في مصر")}
 import html as H2
-urls = [BASE + "/"]
+urls = [BASE + "/", BASE + "/how/"]
 for k, (slug, title) in SL.items():
     items = sorted([x for x in O if x["k"] == k], key=lambda x: -x["pc"])[:150]
     if not items: continue
@@ -40,5 +43,5 @@ for k, (slug, title) in SL.items():
     urls.append(f"{BASE}/{slug}/")
 d = checked and dt.datetime.now(cairo).date().isoformat()
 open("dist/sitemap.xml", "w").write('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<url><loc>{u}</loc><lastmod>{d}</lastmod></url>" for u in urls) + "</urlset>")
-open("dist/robots.txt", "w").write(f"User-agent: *\nAllow: /\nDisallow: /go/\nDisallow: /api/\nDisallow: /p/\nSitemap: {BASE}/sitemap.xml\n")
+open("dist/robots.txt", "w").write(f"User-agent: *\nAllow: /\nDisallow: /go/\nDisallow: /api/\nDisallow: /p/\nDisallow: /card/\nSitemap: {BASE}/sitemap.xml\n")
 print(len(O), "offers;", sum(1 for x in O if x["o"]), "with verified old price; checked", checked)

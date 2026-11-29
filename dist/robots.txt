@@ -3,4 +3,5 @@ Allow: /
 Disallow: /go/
 Disallow: /api/
 Disallow: /p/
+Disallow: /card/
 Sitemap: https://fassal.pages.dev/sitemap.xml
