@@ -3,3 +3,7 @@ pages_build_output_dir = "dist"
 compatibility_date = "2026-11-01"
 [ai]
 binding = "AI"
+[[d1_databases]]
+binding = "DB"
+database_name = "fassal"
+database_id = "db96b825-f321-4f63-9a2b-e296db1018b8"
