@@ -7,14 +7,14 @@ def num(s):
 def fetch():
     req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0 (compatible; FassalBot/1.0; +https://fassal.pages.dev)"})
     return urllib.request.urlopen(req, timeout=40).read().decode("utf8", "replace")
-def parse(h, now):
-    rows, sec, nxt = [], "f", "f"
+def parse(h, now, fixed=None):
+    rows, sec, nxt = [], fixed or "f", fixed or "f"
     for p in re.split(r'(?=<div class="ProductCard__Image)', h)[1:]:
         m = re.search(r'href="(/en/product/[^"#?]+)"', p)
         t = re.sub(r"<(script|style|svg)[^>]*>.*?</\1>", "", p[:6000], flags=re.S)
         txt = [html.unescape(x.strip()) for x in re.sub(r"<[^>]+>", "\n", t).split("\n") if x.strip() and not x.strip().startswith("<!")]
         sec = nxt
-        if "Heaters" in txt: nxt = "e"   # the heading sits at the end of the last food card; later cards are appliances
+        if not fixed and "Heaters" in txt: nxt = "e"   # the heading sits at the end of the last food card; later cards are appliances
         if not m: continue
         i = next((k for k, x in enumerate(txt) if re.fullmatch(r"[\d,]+\.\d\d", x)), None)
         if i is None or i == 0: continue
@@ -26,6 +26,18 @@ def parse(h, now):
         url = BASE + m.group(1)
         rows.append(dict(id=hashlib.sha1(url.encode()).hexdigest()[:6], store="سبينيس مصر", country="EG", section=sec, name=name, price=price, old=old, url=url, img=img, src=URL, fetched_at=now))
     return rows
+CATS = {"fruits-vegetables": "v", "meat-poultry": "m", "seafood-fish": "m", "cold-cuts-deli": "m", "beverages": "b", "sweets-snacks": "s", "frozen-food": "g", "grocery": "g"}
+def fetch_cat(c):
+    req = urllib.request.Request(BASE + "/en/category/" + c, headers={"User-Agent": "Mozilla/5.0 (compatible; FassalBot/1.0; +https://fassal.pages.dev)"})
+    return urllib.request.urlopen(req, timeout=40).read().decode("utf8", "replace")
 if __name__ == "__main__":
+    import time
     now = dt.datetime.now(dt.timezone.utc).isoformat()
-    json.dump(parse(fetch(), now), sys.stdout, ensure_ascii=False)
+    rows = parse(fetch(), now); seen = {r["id"] for r in rows}
+    for c, k in CATS.items():          # one polite page load per category, 2 s apart
+        time.sleep(2)
+        try:
+            for r in parse(fetch_cat(c), now, k):
+                if r["id"] not in seen: seen.add(r["id"]); rows.append(r)
+        except Exception as e: print("skip", c, e, file=sys.stderr)
+    json.dump(rows, sys.stdout, ensure_ascii=False)

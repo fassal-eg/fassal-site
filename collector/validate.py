@@ -9,7 +9,7 @@ def check(row, prev, now):
     if not c: return ["store not on the official list"]
     if not any(row.get("src","").split("/")[2].endswith(d) for d in c[1] if row.get("src","").startswith("http")): why.append("source not on official domain")
     p, o = row.get("price"), row.get("old")
-    elec = row.get("section") == "e"   # appliances may show an official price with no old price (no discount claimed)
+    elec = row.get("section") in ("e","v","m","b","s","g")   # appliances and category items may show an official price with no old price (no discount claimed)
     if elec and isinstance(p,(int,float)) and p > 0 and o is None: pass
     elif not (isinstance(p,(int,float)) and isinstance(o,(int,float))): why.append("missing price or old price")
     elif not (0 < p < o): why.append("old price must be higher than price")
