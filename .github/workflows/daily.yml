@@ -16,7 +16,7 @@ jobs:
       - run: python collector/validate.py /tmp/rows.json data/verified.json
       - name: Rebuild only when prices changed, or once a day (keeps Cloudflare builds under the free 500/month)
         run: |
-          if python collector/changed.py || [ "$(date -u +%H)" = "01" ]; then python build.py; else git checkout -- data/verified.json; fi
+          if python collector/changed.py || [ "$(date -u +%H)" = "01" ]; then python collector/history.py && python build.py; else git checkout -- data/verified.json data/history.json 2>/dev/null || true; fi
       - name: Commit only if data changed (saves Cloudflare free build quota)
         run: |
           git config user.name "fassal-bot"
