@@ -1,7 +1,1 @@
-{
-  "_note": "Per-store link rules. Leave a store out (or tag empty) until its affiliate program approves you. Then add a template, {url} is the encoded source link, {id} the offer id.",
-  "stores": {
-    "سبينيس مصر": { "template": null },
-    "مترو ماركت": { "template": null }
-  }
-}
+{"_note": "Per-store link rules. Leave a store out (or tag empty) until its affiliate program approves you. Then add a template, {url} is the encoded source link, {id} the offer id.", "stores": {"سبينيس مصر": {"template": null}, "مترو ماركت": {"template": null}}}

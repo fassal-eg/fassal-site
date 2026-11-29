@@ -9,9 +9,13 @@ def check(row, prev, now):
     if not c: return ["store not on the official list"]
     if not any(row.get("src","").split("/")[2].endswith(d) for d in c[1] if row.get("src","").startswith("http")): why.append("source not on official domain")
     p, o = row.get("price"), row.get("old")
-    if not (isinstance(p,(int,float)) and isinstance(o,(int,float))): why.append("missing price or old price")
+    elec = row.get("section") == "e"   # appliances may show an official price with no old price (no discount claimed)
+    if elec and isinstance(p,(int,float)) and p > 0 and o is None: pass
+    elif not (isinstance(p,(int,float)) and isinstance(o,(int,float))): why.append("missing price or old price")
     elif not (0 < p < o): why.append("old price must be higher than price")
     elif (o - p) / o > 0.7: why.append("discount over 70 percent, needs a human look")
+    u = row.get("url", row.get("src",""))
+    if not (u.startswith("https://") and any(u.split("/")[2].endswith(d) for d in c[1])): why.append("product link not on official domain")
     age = now - dt.datetime.fromisoformat(row.get("fetched_at","1970-01-01T00:00:00+00:00"))
     if age > dt.timedelta(hours=36): why.append("stale")
     pv = prev.get(row.get("id"))

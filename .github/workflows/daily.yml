@@ -12,10 +12,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install playwright && playwright install --with-deps chromium
-      - run: python collector/spinneys_eg.py > /tmp/rows.json
+      - run: python collector/spinneys_eg.py > /tmp/rows.json   # plain HTTP, no browser needed
       - run: python collector/validate.py /tmp/rows.json data/verified.json
-      - run: python build.py
+      - name: Rebuild only when prices changed, or once a day (keeps Cloudflare builds under the free 500/month)
+        run: |
+          if python collector/changed.py || [ "$(date -u +%H)" = "01" ]; then python build.py; else git checkout -- data/verified.json; fi
       - name: Commit only if data changed (saves Cloudflare free build quota)
         run: |
           git config user.name "fassal-bot"

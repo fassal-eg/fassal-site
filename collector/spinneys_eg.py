@@ -1,17 +1,29 @@
-"""Spinneys Egypt adapter. Reads only the public home page deals section (robots.txt allows it; it disallows /api and /graphql, so we do not call those).
-Needs: pip install playwright && playwright install chromium. Output: JSON rows on stdout."""
-import json, re, hashlib, datetime as dt, sys
-from playwright.sync_api import sync_playwright
-URL = "https://spinneys-egypt.com/"
+"""Spinneys Egypt adapter. Reads only the public home page (robots.txt allows it; /api and /graphql are disallowed and never called).
+One plain page load, same as a visitor. Stdlib only. Output: JSON rows on stdout."""
+import json, re, hashlib, html, datetime as dt, sys, urllib.request
+BASE = "https://spinneys-egypt.com"; URL = BASE + "/en"
 def num(s):
-    m = re.search(r"\d[\d,]*\.?\d*", s or ""); return float(m.group().replace(",","")) if m else None
-with sync_playwright() as p:
-    b = p.chromium.launch(); pg = b.new_page(); pg.goto(URL, wait_until="networkidle", timeout=60000)
-    tiles = pg.evaluate("""() => [...document.querySelectorAll('img[alt]')].map(i => { const c = i.closest('a,div'); const box = i.parentElement?.parentElement?.parentElement; return {name: i.alt, text: (box?.innerText||'')}; })""")
-    b.close()
-now = dt.datetime.now(dt.timezone.utc).isoformat(); rows = []
-for t in tiles:
-    nums = [num(x) for x in t["text"].split("\n") if re.fullmatch(r"\s*\d[\d,]*\.?\d*\s*(EGP)?\s*", x)]
-    if len(nums) >= 2 and t["name"]:
-        rows.append(dict(id=hashlib.sha1(("سبينيس مصر"+t["name"]).encode()).hexdigest()[:6], store="سبينيس مصر", country="EG", name=t["name"], price=nums[0], old=nums[1], src=URL, fetched_at=now))
-json.dump(rows, sys.stdout, ensure_ascii=False)
+    m = re.search(r"\d[\d,]*\.?\d*", s or ""); return float(m.group().replace(",", "")) if m else None
+def fetch():
+    req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0 (compatible; FassalBot/1.0; +https://fassal.pages.dev)"})
+    return urllib.request.urlopen(req, timeout=40).read().decode("utf8", "replace")
+def parse(h, now):
+    rows, sec, nxt = [], "f", "f"
+    for p in re.split(r'(?=<div class="ProductCard__Image)', h)[1:]:
+        m = re.search(r'href="(/en/product/[^"#?]+)"', p)
+        t = re.sub(r"<(script|style|svg)[^>]*>.*?</\1>", "", p[:6000], flags=re.S)
+        txt = [html.unescape(x.strip()) for x in re.sub(r"<[^>]+>", "\n", t).split("\n") if x.strip() and not x.strip().startswith("<!")]
+        sec = nxt
+        if "Heaters" in txt: nxt = "e"   # the heading sits at the end of the last food card; later cards are appliances
+        if not m: continue
+        i = next((k for k, x in enumerate(txt) if re.fullmatch(r"[\d,]+\.\d\d", x)), None)
+        if i is None or i == 0: continue
+        name = next((x for x in txt[:i] if not x.lower().endswith("delivery") and x != "Heaters" and x != "View All"), None)
+        price = num(txt[i]); old = num(txt[i + 2]) if i + 3 < len(txt) and txt[i + 1] == "EGP" and re.fullmatch(r"[\d,]+\.\d\d", txt[i + 2]) else None
+        if not name or not price: continue
+        url = BASE + m.group(1)
+        rows.append(dict(id=hashlib.sha1(url.encode()).hexdigest()[:6], store="سبينيس مصر", country="EG", section=sec, name=name, price=price, old=old, url=url, src=URL, fetched_at=now))
+    return rows
+if __name__ == "__main__":
+    now = dt.datetime.now(dt.timezone.utc).isoformat()
+    json.dump(parse(fetch(), now), sys.stdout, ensure_ascii=False)

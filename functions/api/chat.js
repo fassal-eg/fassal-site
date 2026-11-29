@@ -3,7 +3,7 @@
 const norm = s => s.replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
 export function rank(offers, q) {
   const w = norm(q).split(/\s+/).filter(x => x.length > 1);
-  return offers.map(x => ({ x, s: w.filter(t => norm(x.n + ' ' + x.s).includes(t)).length }))
+  return offers.map(x => ({ x, s: w.filter(t => norm(x.n + ' ' + (x.a||'') + ' ' + x.s).includes(t)).length }))
     .filter(r => r.s).sort((a, b) => b.s - a.s || b.x.pc - a.x.pc).slice(0, 5).map(r => r.x);
 }
 export async function onRequestPost({ request, env }) {
@@ -17,7 +17,7 @@ export async function onRequestPost({ request, env }) {
   let reply = 'دي أقرب العروض اللي لقيتها:';
   if (env.AI) {
     try {
-      const facts = hits.map(h => `- ${h.n}: ${h.p} جنيه بدل ${h.o} (خصم ${h.pc}%) من ${h.s}، التوثيق: ${h.g === 'A' ? 'موثّق من الموقع الرسمي' : 'متوسط من نشرة غير رسمية'}`).join('\n');
+      const facts = hits.map(h => `- ${h.n}: ${h.p} جنيه${h.o ? ' بدل ' + h.o + ' (خصم ' + h.pc + '%)' : ' (سعر رسمي بدون خصم موثّق)'} من ${h.s}، التوثيق: ${h.g === 'A' ? 'موثّق من الموقع الرسمي' : 'متوسط من نشرة غير رسمية'}`).join('\n');
       const r = await env.AI.run(env.AI_MODEL || '@cf/meta/llama-3.1-8b-instruct', {
         messages: [
           { role: 'system', content: 'You answer in Egyptian Arabic, max 2 short sentences. Use ONLY the offers given. Never invent prices or stores. Mention the reliability grade of the best offer.' },
