@@ -21,8 +21,10 @@ def parse(h, now):
         name = next((x for x in txt[:i] if not x.lower().endswith("delivery") and x != "Heaters" and x != "View All"), None)
         price = num(txt[i]); old = num(txt[i + 2]) if i + 3 < len(txt) and txt[i + 1] == "EGP" and re.fullmatch(r"[\d,]+\.\d\d", txt[i + 2]) else None
         if not name or not price: continue
+        im = re.search(r'<img src="(https://mcprod\.spinneys-egypt\.com/media/[^"]+)"', p[:3000])
+        img = im.group(1).replace("&amp;", "&") if im else None
         url = BASE + m.group(1)
-        rows.append(dict(id=hashlib.sha1(url.encode()).hexdigest()[:6], store="سبينيس مصر", country="EG", section=sec, name=name, price=price, old=old, url=url, src=URL, fetched_at=now))
+        rows.append(dict(id=hashlib.sha1(url.encode()).hexdigest()[:6], store="سبينيس مصر", country="EG", section=sec, name=name, price=price, old=old, url=url, img=img, src=URL, fetched_at=now))
     return rows
 if __name__ == "__main__":
     now = dt.datetime.now(dt.timezone.utc).isoformat()

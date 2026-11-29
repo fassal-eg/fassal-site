@@ -16,7 +16,7 @@ O = []
 for r in rows:
     old = r.get("old"); pc = round((old - r["price"]) / old * 100) if old else 0
     d = dt.datetime.fromisoformat(r["fetched_at"]).astimezone(cairo)
-    O.append(dict(id=r["id"], n=" ".join(r["name"].split()), a=alias(r["name"]), p=r["price"], o=old, pc=pc, s=r["store"], c=r["country"], g="A", k=r["section"], d=fmt(d), u="/go/" + r["id"], src=r["url"]))
+    O.append(dict(id=r["id"], n=" ".join(r["name"].split()), a=alias(r["name"]), p=r["price"], o=old, pc=pc, s=r["store"], c=r["country"], g="A", k=r["section"], d=fmt(d), u="/go/" + r["id"], src=r["url"], i=r.get("img")))
 O.sort(key=lambda x: -x["pc"])
 pub = [{k: v for k, v in x.items() if k != "src"} for x in O]
 t = open("template.html", encoding="utf8").read().replace("__DATA__", json.dumps(pub, ensure_ascii=False)).replace("__CHECKED__", checked)

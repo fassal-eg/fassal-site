@@ -16,6 +16,8 @@ def check(row, prev, now):
     elif (o - p) / o > 0.7: why.append("discount over 70 percent, needs a human look")
     u = row.get("url", row.get("src",""))
     if not (u.startswith("https://") and any(u.split("/")[2].endswith(d) for d in c[1])): why.append("product link not on official domain")
+    im = row.get("img")
+    if im and not im.startswith("https://mcprod.spinneys-egypt.com/"): why.append("image not on official domain")
     age = now - dt.datetime.fromisoformat(row.get("fetched_at","1970-01-01T00:00:00+00:00"))
     if age > dt.timedelta(hours=36): why.append("stale")
     pv = prev.get(row.get("id"))
