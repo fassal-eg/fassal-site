@@ -1,0 +1,9 @@
+name = "fassal"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+[ai]
+binding = "AI"
+[[d1_databases]]
+binding = "DB"
+database_name = "fassal"
+database_id = "FILL_AFTER_CREATE"

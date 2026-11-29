@@ -1,0 +1,21 @@
+import { readFileSync } from 'fs';
+import { onRequestGet as go } from './functions/go/[id].js';
+import { onRequestPost as chat, rank } from './functions/api/chat.js';
+const files = { '/offers.json': readFileSync('dist/offers.json','utf8'), '/links.json': readFileSync('dist/links.json','utf8') };
+const ASSETS = { fetch: async u => new Response(files[new URL(u).pathname]) };
+let logged = [];
+const DB = { prepare: s => ({ bind: (...a) => ({ run: async () => { logged.push(a); } }) }) };
+const offers = JSON.parse(files['/offers.json']);
+const o = offers[0];
+const r = await go({ params:{id:o.id}, request:new Request('https://x.test/go/'+o.id), env:{ASSETS,DB}, waitUntil:p=>p });
+console.log('go', r.status, r.headers.get('Location'), JSON.stringify(logged));
+const r2 = await go({ params:{id:'nope'}, request:new Request('https://x.test/go/nope'), env:{ASSETS}, waitUntil:()=>{} });
+console.log('bad id', r2.status, r2.headers.get('Location'));
+const c = await chat({ request:new Request('https://x.test/api/chat',{method:'POST',body:JSON.stringify({q:'حفاضات'})}), env:{ASSETS} });
+console.log('chat', JSON.stringify(await c.json()));
+const c2 = await chat({ request:new Request('https://x.test/api/chat',{method:'POST',body:JSON.stringify({q:'طيارة'})}), env:{ASSETS} });
+console.log('chat none', JSON.stringify(await c2.json()));
+// affiliate template
+files['/links.json']=JSON.stringify({stores:{[o.s]:{template:'https://aff.example/?u={url}&sub={id}'}}});
+const r3 = await go({ params:{id:o.id}, request:new Request('https://x.test/go/'+o.id), env:{ASSETS}, waitUntil:()=>{} });
+console.log('aff', r3.headers.get('Location'));
